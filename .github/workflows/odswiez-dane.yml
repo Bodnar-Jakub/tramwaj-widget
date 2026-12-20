@@ -1,0 +1,27 @@
+name: Odśwież połączenia
+
+on:
+  schedule:
+    - cron: "17 2 * * *"     # codziennie ok. 3:17 / 4:17 czasu polskiego
+  workflow_dispatch: {}      # przycisk „Run workflow” do ręcznego uruchomienia
+
+permissions:
+  contents: write
+
+jobs:
+  odswiez:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Przygotuj polaczenia.json
+        run: python3 przygotuj_dane.py --wyjscie polaczenia.json
+      - name: Zapisz zmiany
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add polaczenia.json
+          git diff --cached --quiet || git commit -m "Aktualizacja połączeń $(date +%F)"
+          git push
