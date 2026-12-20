@@ -129,7 +129,7 @@ function oblicz(dane, teraz) {
   if (!lista.length) return { tryb: "wolne" }
   for (const z of lista) {
     const w = obliczDla(dane, teraz, z)
-    // Jeśli i tak dotarłbym po progu 45 min, nie ma sensu jechać: pokaż kolejne zajęcia
+    // Jeśli i tak dotarłbym po progu PROG_ZAJEC, nie ma sensu jechać: pokaż kolejne zajęcia
     if (w.tryb === "spoznienie" && w.spoznienie > PROG_ZAJEC - BUFOR) continue
     if (w.tryb === "brak" && z !== lista[lista.length - 1]) continue
     return w
