@@ -46,7 +46,7 @@ const ZAMIANY = {
 }
 
 // Co otworzyć po stuknięciu w widget (Jakdojade: Kamiennogórska -> Most Grunwaldzki)
-const LINK_PO_STUKNIECIU = "https://jakdojade.pl/wroclaw/trasa/?fn=Kamiennog%C3%B3rska&tn=Most%20Grunwaldzki&fc=51.14249:16.90005&tc=51.11014:17.05549"
+const LINK_PO_STUKNIECIU = "https://jakdojade.pl/wroclaw/Kamiennog%C3%B3rska%20(O%C5%9Brodek%20dla%20niewidomych)/Most%20Grunwaldzki?fc=51.142601:16.899757&ft=STOP_GROUP&tc=51.11015:17.0552&tt=STOP_GROUP&fsc=MPK_WROCLAW-KAMIENNOGORSKA_OSRODEK_DLA_NIEWIDOMYCH&tsc=MPK_WROCLAW-MOST_GRUNWALDZKI&routes=true"
 
 // ================== KONIEC KONFIGURACJI ==================
 
