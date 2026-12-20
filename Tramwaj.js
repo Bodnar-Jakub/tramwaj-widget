@@ -10,7 +10,7 @@ const ADRES_DANYCH = "https://raw.githubusercontent.com/Bodnar-Jakub/tramwaj-wid
 const DOJSCIE_NA_PRZYSTANEK = 11            // min, z domu na Kamiennogórską
 const DOJSCIE_DO_BUDYNKU = { "C-13": 6, "C-19": 5 } // min, z Mostu Grunwaldzkiego
 const BUFOR = 0                              // min zapasu
-const PROG_ZAJEC = 45                        // min od początku zajęć, po których widget przechodzi na kolejne
+const PROG_ZAJEC = 15                        // min od początku zajęć, po których widget przechodzi na kolejne
 
 // Semestry: daty zajęć i plan. dzien: 1 = poniedziałek ... 5 = piątek
 // W nowym semestrze wpisz plan do PLAN_LETNI (albo dodaj kolejny semestr).
@@ -115,6 +115,7 @@ function opisz(p, dzien) {
     wyjscie: oMinucie(dzien, odj - DOJSCIE_NA_PRZYSTANEK),
     trasa: przes ? `${l1} → ${skroc(przes)} → ${l2} (${godz(oMinucie(dzien, odj2))})` : `${l1} bezpośrednio`,
     linie: przes ? `${l1} + ${l2}` : `${l1}`,
+    l1, l2, przes: przes ? skroc(przes) : null, odj2: przes ? oMinucie(dzien, odj2) : null,
   }
 }
 function skroc(nazwa) {
@@ -191,28 +192,28 @@ const KOLORY = {
 function zbudujWidget(w, info, rozmiar) {
   const widget = new ListWidget()
   widget.url = LINK_PO_STUKNIECIU
-  widget.setPadding(12, 12, 12, 12)
-  const bialy = Color.white()
-  const tekst = (t, rozm, gruby = false, alfa = 1) => {
-    const x = widget.addText(t)
+  widget.setPadding(12, 14, 10, 14)
+  const maly = rozmiar === "small"
+  const teraz = new Date()
+  const tekst = (gdzie, t, rozm, gruby = false, alfa = 1) => {
+    const x = gdzie.addText(t)
     x.font = gruby ? Font.boldSystemFont(rozm) : Font.systemFont(rozm)
     x.textColor = new Color("#FFFFFF", alfa)
     x.minimumScaleFactor = 0.6
-    x.lineLimit = 2
+    x.lineLimit = 1
     return x
   }
-  const teraz = new Date()
 
   if (!info.dane) {
     widget.backgroundColor = KOLORY.szary
-    tekst("Brak danych", 18, true)
-    tekst("Sprawdź internet i adres pliku w konfiguracji.", 11, false, 0.8)
+    tekst(widget, "Brak danych", 18, true)
+    tekst(widget, "Sprawdź internet i adres pliku.", 11, false, 0.8)
     return widget
   }
   if (w.tryb === "wolne") {
     widget.backgroundColor = KOLORY.zielony
-    tekst("Wolne 🎉", 22, true)
-    tekst("Brak zajęć w najbliższym czasie.", 11, false, 0.8)
+    tekst(widget, "Wolne 🎉", 22, true)
+    tekst(widget, "Brak zajęć w najbliższym czasie.", 11, false, 0.8)
     return widget
   }
 
@@ -220,48 +221,82 @@ function zbudujWidget(w, info, rozmiar) {
   const dzis = dataKlucz(z.dzien) === dataKlucz(teraz)
   const doWyjscia = w.pol ? (w.pol.wyjscie - teraz) / MIN : 0
 
+  // Górna część: po lewej „kiedy wyjść”, po prawej plan podróży (w małym widgecie jedno pod drugim)
+  const gora = widget.addStack()
+  gora.layoutHorizontally()
+  gora.centerAlignContent()
+  const lewa = gora.addStack()
+  lewa.layoutVertically()
+
   if (w.tryb === "brak") {
     widget.backgroundColor = KOLORY.szary
-    tekst("Brak połączenia", 18, true)
+    tekst(lewa, "Brak", 22, true)
+    tekst(lewa, "połączenia", 13, true)
   } else if (!dzis) {
     widget.backgroundColor = KOLORY.zielony
     const jutro = new Date(teraz.getFullYear(), teraz.getMonth(), teraz.getDate() + 1)
     const kiedy = dataKlucz(z.dzien) === dataKlucz(jutro) ? "Jutro"
       : `${NAZWY_DNI[z.dzien.getDay()]} ${z.dzien.getDate()}.${String(z.dzien.getMonth() + 1).padStart(2, "0")}`
-    tekst(`${kiedy} wyjdź o`, 12, false, 0.85)
-    tekst(godz(w.pol.wyjscie), 30, true)
+    tekst(lewa, `${kiedy} wyjdź o`, 12, false, 0.85)
+    tekst(lewa, godz(w.pol.wyjscie), 34, true)
   } else if (w.tryb === "spoznienie") {
     widget.backgroundColor = KOLORY.czerwony
-    tekst(`Spóźnisz się ~${w.spoznienie} min`, 13, true)
-    tekst(`wyjdź o ${godz(w.pol.wyjscie)}`, 22, true)
+    tekst(lewa, "Wyjdź o", 12, false, 0.85)
+    tekst(lewa, godz(w.pol.wyjscie), 34, true)
+    tekst(lewa, `spóźnisz ~${w.spoznienie} min`, 12, true)
   } else {
     widget.backgroundColor = doWyjscia > 10 ? KOLORY.zielony : doWyjscia > 3 ? KOLORY.zolty : KOLORY.czerwony
     if (doWyjscia > 90) {
-      tekst("Wyjdź o", 12, false, 0.85)
-      tekst(godz(w.pol.wyjscie), 30, true)
+      tekst(lewa, "Wyjdź o", 12, false, 0.85)
+      tekst(lewa, godz(w.pol.wyjscie), 34, true)
     } else {
-      tekst("Wyjdź za", 12, false, 0.85)
-      const d = widget.addDate(w.pol.wyjscie)
+      tekst(lewa, `Wyjdź za (o ${godz(w.pol.wyjscie)})`, 12, false, 0.85)
+      const d = lewa.addDate(w.pol.wyjscie)
       d.applyTimerStyle()
-      d.font = Font.boldMonospacedSystemFont(30)
-      d.textColor = bialy
+      d.font = Font.boldMonospacedSystemFont(34)
+      d.textColor = Color.white()
       d.minimumScaleFactor = 0.6
     }
   }
 
-  widget.addSpacer(4)
+  // Plan podróży: godzina + co się dzieje
   if (w.pol) {
-    tekst(rozmiar === "small" ? `${w.pol.linie} • ${godz(w.pol.odjazd)}` : `${godz(w.pol.odjazd)}: ${w.pol.trasa}`, 12, true)
-    if (rozmiar !== "small" && w.zapas) {
-      tekst(`zapas: ${godz(w.zapas.wyjscie)} wyjście, ${w.zapas.linie}`, 10, false, 0.75)
+    let plan
+    if (maly) {
+      widget.addSpacer(4)
+      plan = widget.addStack()
+    } else {
+      gora.addSpacer(16)
+      plan = gora.addStack()
     }
+    plan.layoutVertically()
+    const krok = (godzina, co) => {
+      const wiersz = plan.addStack()
+      wiersz.centerAlignContent()
+      const g = wiersz.addText(godzina)
+      g.font = Font.boldMonospacedSystemFont(maly ? 12 : 15)
+      g.textColor = Color.white()
+      wiersz.addSpacer(6)
+      const c = wiersz.addText(co)
+      c.font = Font.systemFont(maly ? 12 : 15)
+      c.textColor = new Color("#FFFFFF", 0.92)
+      c.lineLimit = 1
+      c.minimumScaleFactor = 0.6
+      plan.addSpacer(maly ? 2 : 5)
+    }
+    const p = w.pol
+    krok(godz(p.odjazd), `linia ${p.l1}`)
+    if (p.przes) krok(godz(p.odj2), maly ? `${p.l2} ${p.przes}` : `przesiadka ${p.l2} ${p.przes}`)
+    krok(godz(p.przyjazd), "przyjazd")
   }
+
   widget.addSpacer()
-  tekst(`${z.nazwa} • ${z.start} • ${z.budynek}`, 11, false, 0.9)
+  tekst(widget, `${z.nazwa} • ${z.start} • ${z.budynek}`, 11, false, 0.9)
   const uwagi = []
   if (w.przyblizone) uwagi.push("rozkład przybliżony")
   if (info.offline) uwagi.push("offline")
-  tekst(uwagi.length ? uwagi.join(" • ") : `wg rozkładu • ${godz(teraz)}`, 9, false, 0.65)
+  if (!maly && w.zapas) uwagi.push(`zapas: wyjście ${godz(w.zapas.wyjscie)}`)
+  tekst(widget, uwagi.length ? uwagi.join(" • ") : `wg rozkładu • ${godz(teraz)}`, 9, false, 0.65)
 
   widget.refreshAfterDate = nastepneOdswiezenie(w, teraz)
   return widget
